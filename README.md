@@ -61,7 +61,7 @@ The interactive dashboard allows you to:
 From a clean environment:
 
 ```bash
-git clone https://github.com/your-org/orbitmesh.git
+git clone https://github.com/SathvikBhaskar/OrbitMesh.git
 cd orbitmesh
 
 # Copy the example environment
