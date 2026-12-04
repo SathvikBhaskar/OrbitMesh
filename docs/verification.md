@@ -18,17 +18,19 @@ Run `npm ci` separately in `backend/` and `frontend/`. In `backend/`, run
 `npm run build` and `npm test`; in `frontend/`, run `npm run typecheck`,
 `npm test`, and `npm run build`.
 
-The GitHub Actions workflow applies migrations on a fresh PostgreSQL 17
+The [GitHub Actions run](https://github.com/SathvikBhaskar/OrbitMesh/actions/runs/47406074657) passed on native PostgreSQL 17. The workflow applies migrations on a fresh PostgreSQL 17
 service and runs `npm run test:demo` against the disposable `orbitmesh_verify`
 database. The smoke script rejects other databases and non-development demo
 settings. It mutates and resets data, so do not point it at anything valuable.
+
+The lockfile-only dependency update reported no findings from `npm audit --omit=dev` in either package at the time of review. That is not a security certification.
 
 ## Limits of this review
 
 Docker was unavailable locally. The Dockerfiles and reverse proxy were checked
 as configuration, but the Compose containers were not run here. The local
-database smoke used PGlite, so it does not replace a native PostgreSQL run or a
-multi-client race test. The broader historical test inventory includes
+database smoke used PGlite, and the separate CI run verified native PostgreSQL 17. No multi-client race
+test was performed. The broader historical test inventory includes
 database-mutating and network-dependent scripts that were not run against any
 external service. Live orbital feeds, external station providers, and hardware
 or production deployments were out of scope.
