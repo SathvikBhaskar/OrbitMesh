@@ -40,7 +40,7 @@ router.post(
  * 2. POST /api/execution/telemetry
  * Ingests physical ground station telemetry events into the execution contract
  */
-router.post("/telemetry", async (req: Request, res: Response) => {
+router.post("/telemetry", authenticate, authorize(["OPERATOR", "ADMIN"]), async (req: Request, res: Response) => {
   try {
     const event = req.body;
     if (!event.reservationId || !event.dispatchId || !event.eventType || !event.idempotencyKey) {

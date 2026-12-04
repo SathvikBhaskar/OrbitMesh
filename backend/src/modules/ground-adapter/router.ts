@@ -4,12 +4,12 @@ import { executionService } from "../execution/execution.service";
 import { db } from "../../db/client";
 import { dispatchAttempts, reservations } from "../../db/schema";
 import { eq, desc } from "drizzle-orm";
-import { authenticate } from "../../middlewares/auth";
+import { authenticate, authorize } from "../../middlewares/auth";
 
 export const groundAdapterRouter = Router();
 
 // 1. POST /api/adapter/dispatch/prepare
-groundAdapterRouter.post("/dispatch/prepare", authenticate, async (req: Request, res: Response, next: NextFunction) => {
+groundAdapterRouter.post("/dispatch/prepare", authenticate, authorize(["OPERATOR", "ADMIN"]), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { reservationId, metadata } = req.body;
     if (!reservationId) {
@@ -25,7 +25,7 @@ groundAdapterRouter.post("/dispatch/prepare", authenticate, async (req: Request,
 });
 
 // 2. POST /api/adapter/dispatch/stage
-groundAdapterRouter.post("/dispatch/stage", authenticate, async (req: Request, res: Response, next: NextFunction) => {
+groundAdapterRouter.post("/dispatch/stage", authenticate, authorize(["OPERATOR", "ADMIN"]), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { dispatchId, simulateNetworkTimeout, simulatePhysicalRejection, rejectionReason } = req.body;
     if (!dispatchId) {
@@ -46,7 +46,7 @@ groundAdapterRouter.post("/dispatch/stage", authenticate, async (req: Request, r
 });
 
 // 3. POST /api/adapter/dispatch/arm
-groundAdapterRouter.post("/dispatch/arm", authenticate, async (req: Request, res: Response, next: NextFunction) => {
+groundAdapterRouter.post("/dispatch/arm", authenticate, authorize(["OPERATOR", "ADMIN"]), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { dispatchId, simulateArmRejection, rejectionReason } = req.body;
     if (!dispatchId) {
@@ -66,7 +66,7 @@ groundAdapterRouter.post("/dispatch/arm", authenticate, async (req: Request, res
 });
 
 // 4. POST /api/adapter/telemetry
-groundAdapterRouter.post("/telemetry", async (req: Request, res: Response, next: NextFunction) => {
+groundAdapterRouter.post("/telemetry", authenticate, authorize(["OPERATOR", "ADMIN"]), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const {
       dispatchId,

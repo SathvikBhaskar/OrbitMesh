@@ -8,6 +8,7 @@ if (!Number.isInteger(port) || port <= 0 || port > 65535) {
 
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
+  demoMode: process.env.DEMO_MODE === "true",
   port,
   orbitalSyncEnabled: process.env.ORBITAL_SYNC_ENABLED === "true",
   orbitalSyncIntervalSeconds: Number(process.env.ORBITAL_SYNC_INTERVAL_SECONDS ?? 900),
@@ -19,7 +20,13 @@ export const env = {
 } as const;
 
 if (env.nodeEnv === "production") {
-  if (!process.env.CORS_ORIGIN || process.env.CORS_ORIGIN === "http://localhost:5173" || process.env.CORS_ORIGIN === "*") {
-    console.warn("WARNING: Unsafe or missing CORS_ORIGIN in production environment!");
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.trim().length < 32) {
+    throw new Error("Production requires an explicitly configured JWT_SECRET of at least 32 characters");
+  }
+  if (!process.env.CORS_ORIGIN || process.env.CORS_ORIGIN === "*") {
+    throw new Error("Production requires an explicit CORS_ORIGIN");
+  }
+  if (env.demoMode) {
+    throw new Error("DEMO_MODE cannot be enabled in production");
   }
 }

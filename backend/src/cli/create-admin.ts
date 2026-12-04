@@ -1,4 +1,4 @@
-import { db } from "../db/client";
+import { db, pool } from "../db/client";
 import { users } from "../db/schema";
 import bcrypt from "bcryptjs";
 import readline from "readline";
@@ -18,13 +18,15 @@ async function createAdmin() {
     const email = await question("Admin Email: ");
     if (!email.includes("@")) {
       console.error("Invalid email format.");
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
     const password = await question("Admin Password: ");
     if (password.length < 8) {
       console.error("Password must be at least 8 characters.");
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -41,9 +43,11 @@ async function createAdmin() {
     if (user) {
       console.log(`\nSuccessfully created ADMIN user: ${user.email} (ID: ${user.id})`);
     } else {
-      console.log(`\nFailed to create ADMIN user.`);
+      console.error("Failed to create the admin user");
+      process.exitCode = 1;
     }
   } catch (err: any) {
+    process.exitCode = 1;
     if (err.code === "23505") {
       console.error("Error: A user with that email already exists.");
     } else {
@@ -51,7 +55,7 @@ async function createAdmin() {
     }
   } finally {
     rl.close();
-    process.exit(0);
+    await pool.end();
   }
 }
 

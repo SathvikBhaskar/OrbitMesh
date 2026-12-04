@@ -78,9 +78,11 @@ const CesiumGlobeInitializer: React.FC<{
     viewer.scene.globe.enableLighting = Boolean(enableLighting);
     viewer.scene.globe.showGroundAtmosphere = true;
 
-    viewer.scene.skyAtmosphere.show = true;
-    viewer.scene.skyAtmosphere.brightnessShift = 0.05;
-    viewer.scene.skyAtmosphere.saturationShift = 0.1;
+    if (viewer.scene.skyAtmosphere) {
+      viewer.scene.skyAtmosphere.show = true;
+      viewer.scene.skyAtmosphere.brightnessShift = 0.05;
+      viewer.scene.skyAtmosphere.saturationShift = 0.1;
+    }
 
     viewer.scene.fog.enabled = true;
     viewer.scene.fog.density = 0.0001;

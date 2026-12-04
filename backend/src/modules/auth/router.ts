@@ -90,7 +90,8 @@ authRouter.post("/refresh", async (req, res, next) => {
       const [rtRecord] = await tx
         .select()
         .from(refreshTokens)
-        .where(eq(refreshTokens.tokenHash, tokenHash));
+        .where(eq(refreshTokens.tokenHash, tokenHash))
+        .for("update");
 
       if (!rtRecord || rtRecord.revokedAt || rtRecord.expiresAt < new Date()) {
         return null;

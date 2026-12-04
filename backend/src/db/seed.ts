@@ -1,4 +1,4 @@
-import { db, pool } from "./client";
+import { db, pool, txContext } from "./client";
 import { 
   satellites, 
   groundStations, 
@@ -18,10 +18,9 @@ import {
 import { ContactWindowService } from "../modules/contact-windows/contact-window-service";
 import { DemoOrbitalDataProvider, DemoMissionTaskProvider } from "../modules/data-providers/demo-providers";
 import { RealOrbitalDataProvider } from "../modules/data-providers/real-provider";
-import seedrandom from "seedrandom";
 
 const SEED = 202600;
-const rng = seedrandom(SEED.toString());
+export const DEMO_REFERENCE_ISO = "2026-01-01T00:00:00Z";
 
 export async function resetDb() {
   console.log("Clearing existing data...");
@@ -41,6 +40,11 @@ export async function resetDb() {
 }
 
 export async function runSeed() {
+  if (process.env.NODE_ENV === "production") throw new Error("Demo seeding is blocked in production");
+  return db.transaction(tx => txContext.run(tx, seedTransaction));
+}
+
+async function seedTransaction() {
   console.log(`Seeding Database with deterministic seed = ${SEED}...`);
   await resetDb();
 
@@ -71,19 +75,15 @@ export async function runSeed() {
   // 4. Generate Contact Windows using unchanged Engine
   console.log("Pre-calculating contact windows for the next 24 hours...");
   const cwService = new ContactWindowService();
-  const start = new Date("2026-01-01T00:00:00Z");
+  const start = new Date(DEMO_REFERENCE_ISO);
   const end = new Date("2026-01-02T00:00:00Z");
   
   let totalWindows = 0;
   for (const sat of sats) {
     if (!sat) continue;
     for (const station of stations) {
-      try {
-        const res = await cwService.generateContactWindows(sat.id, station.id, start, end, 60);
-        totalWindows += res.windows.length;
-      } catch (err) {
-        // TLE might fail for some old satellites, ignore and continue
-      }
+      const res = await cwService.generateContactWindows(sat.id, station.id, start, end, 60);
+      totalWindows += res.windows.length;
     }
   }
   console.log(`Generated ${totalWindows} contact windows.`);

@@ -7,6 +7,7 @@ interface ContactWindow {
   id: string;
   groundStationId: string;
   satelliteId: string;
+  satelliteName?: string;
   aos: string;
   los: string;
   durationSeconds: number;
@@ -28,6 +29,7 @@ interface Reservation {
   contactWindowId: string;
   groundStationId: string;
   satelliteId: string;
+  satelliteName?: string;
   windowAos: string;
   windowLos: string;
   taskDurationSeconds: number;
@@ -158,7 +160,7 @@ export const GanttTimeline = () => {
       
       // Calculate true diff
       const currentTaskIds = new Set(reservations.map(r => r.missionTaskId));
-      const proposedTaskIds = new Set(proposed.map((r: any) => r.missionTaskId));
+      const proposedTaskIds = new Set<string>(proposed.map((r: Reservation) => r.missionTaskId));
 
       let addedCount = 0;
       proposedTaskIds.forEach(id => {
@@ -543,8 +545,8 @@ export const GanttTimeline = () => {
             const satPreview = bySatPreview[sat] || [];
 
             const matchedSat = satellitesList.find(s => s.id === sat || s.id.startsWith(sat));
-            const satNameFromWin = satWindows.find(w => (w as any).satelliteName)?.satelliteName;
-            const satNameFromRes = satRes.find(r => (r as any).satelliteName)?.satelliteName;
+            const satNameFromWin = satWindows.find(w => w.satelliteName)?.satelliteName;
+            const satNameFromRes = satRes.find(r => r.satelliteName)?.satelliteName;
             const satDisplayName = matchedSat?.name || satNameFromWin || satNameFromRes || `SAT-${sat}`;
 
             return (

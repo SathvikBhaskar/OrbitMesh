@@ -10,7 +10,8 @@ import { MetaScheduler } from "../meta-scheduler/meta-scheduler";
 import { db } from "../../db/client";
 import { missionTasks, scheduleVersions } from "../../db/schema";
 import { eq } from "drizzle-orm";
-import { runSeed } from "../../db/seed";
+import { runSeed, DEMO_REFERENCE_ISO } from "../../db/seed";
+import { env } from "../../config/env";
 import { replanningRouter } from "./dynamic-replanning/router";
 import { operationalRouter } from "./operational-replanning/router";
 import { controlPlaneRouter } from "./event-control-plane/router";
@@ -68,7 +69,8 @@ schedulerRouter.post("/hybrid/run", authorize(["OPERATOR", "ADMIN"]), async (req
 
 schedulerRouter.post("/meta/run", authorize(["OPERATOR", "ADMIN"]), async (req, res, next) => {
   try {
-    const result = await metaScheduler.schedulePendingTasks();
+    const demoClock = env.nodeEnv === "development" && env.demoMode && (process.env.DATA_PROVIDER || "demo") === "demo";
+    const result = await metaScheduler.schedulePendingTasks(demoClock ? new Date(DEMO_REFERENCE_ISO) : undefined);
     res.json(result);
   } catch (err) {
     next(err);
@@ -126,11 +128,10 @@ schedulerRouter.post("/commit", authorize(["OPERATOR", "ADMIN"]), async (req, re
   }
 });
 
-schedulerRouter.post("/meta/reset", async (req, res, next) => {
+schedulerRouter.post("/meta/reset", authorize(["ADMIN"]), async (req, res, next) => {
   try {
-    // SECURITY: Only allow reset in development or demo mode
-    if (process.env.NODE_ENV === "production" && process.env.DEMO_MODE !== "true") {
-      res.status(403).json({ error: "Reset Demo is only available in development/demo environment." });
+    if (env.nodeEnv !== "development" || !env.demoMode || (process.env.DATA_PROVIDER || "demo") !== "demo") {
+      res.status(403).json({ error: "Reset Demo is restricted to a development database configured for synthetic demo data." });
       return;
     }
 

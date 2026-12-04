@@ -4,3 +4,6 @@ node_modules/
 dist/
 backend/scratch/
 *.log
+
+# Local benchmark exports
+backend/results/

@@ -1,0 +1,63 @@
+name: Verify OrbitMesh
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: orbitmesh
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: orbitmesh_verify
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U orbitmesh -d orbitmesh_verify"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://orbitmesh:local_ci_only@127.0.0.1:5432/orbitmesh_verify
+      NODE_ENV: development
+      DEMO_MODE: 'true'
+      DATA_PROVIDER: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: node dist/db/migrate.js
+      - run: npm run test:demo
+      - run: npm test
+      - run: |
+          unzip -p ../research/orbitmesh-phase5-final-validation.zip validation-campaign.csv > /tmp/orbitmesh-holdout.csv
+          node --import tsx src/modules/scheduler-lab/analyze-final.ts /tmp/orbitmesh-holdout.csv
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

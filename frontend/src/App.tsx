@@ -78,7 +78,7 @@ function App() {
       const start = Date.now();
       const res = await api.get('/health');
       const latency = Date.now() - start;
-      setHealthStatus(`ONLINE (${latency}ms) - Database: ${res.database || 'CONNECTED'}`);
+      setHealthStatus(`ONLINE (${latency}ms) - Database: ${res.database ?? 'UNKNOWN'}`);
     } catch (e: any) {
       setHealthStatus(`ERROR: ${e.message}`);
     } finally {
@@ -139,21 +139,6 @@ function App() {
       alert('Failed to reset demo: ' + (err.error || err.message));
     } finally {
       setIsResetting(false);
-    }
-  };
-
-  const renderContent = () => {
-    switch (activeTab) {
-      case 'dashboard': return <Dashboard />;
-      case 'tasks': return <MissionTasks />;
-      case 'windows': return <ContactWindows />;
-      case 'timeline': return <ReservationTimeline />;
-      case 'inspector': return <SchedulerRun />;
-      case 'control-plane': return <ControlPlanePanel />;
-      case 'satellites': return <Satellites />;
-      case 'map': return <OrbitalMap />;
-      case 'experiments': return <Experiments />;
-      default: return <Dashboard />;
     }
   };
 
@@ -255,7 +240,7 @@ function App() {
             {isScheduling ? '⟳ Running...' : pendingCount === 0 ? '✓ No pending tasks' : 'Run Meta-Scheduler'}
           </button>
           
-          <button 
+          {currentUser?.role === 'ADMIN' && <button
             className="btn btn-outline"
             style={{ width: '100%', padding: '0.65rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}
             onClick={handleResetDemo}
@@ -263,7 +248,7 @@ function App() {
           >
             <RotateCcw size={16} />
             {isResetting ? 'Resetting...' : 'Reset Demo'}
-          </button>
+          </button>}
 
           {/* User Session Profile & Logout */}
           {currentUser && (
@@ -389,19 +374,19 @@ function App() {
                 <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.85rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Core Build</span>
-                    <span className="mono">OrbitMesh v2.4.0 (Phase 5 Certified)</span>
+                    <span className="mono">OrbitMesh research prototype</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-muted)' }}>API Server</span>
-                    <span className="mono">http://localhost:4000/api</span>
+                    <span className="mono">/api (same-origin)</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Database</span>
-                    <span className="mono">PostgreSQL 16 · Drizzle ORM Pool Active</span>
+                    <span className="mono">PostgreSQL · check live status below</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Scheduler Engine</span>
-                    <span className="mono">Hybrid Scoring Meta-Scheduler</span>
+                    <span className="mono">FCFS / Priority Meta-Scheduler</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-muted)' }}>User Session</span>

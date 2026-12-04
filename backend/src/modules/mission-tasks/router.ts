@@ -22,7 +22,9 @@ missionTasksRouter.post("/", authenticate, authorize(["OPERATOR", "ADMIN"]), val
       priority,
       durationSeconds,
       deadline: new Date(deadline),
-      targetBytes: targetBytes ? String(targetBytes) : null,
+      targetBytes: targetBytes ?? 1_000_000_000,
+      fulfilledBytes: 0,
+      remainingBytes: targetBytes ?? 1_000_000_000,
       requiredFrequencyBand,
       minDataRateMbps,
       status: "PENDING"
@@ -74,7 +76,7 @@ missionTasksRouter.patch("/:id", authenticate, authorize(["OPERATOR", "ADMIN"]),
       return;
     }
 
-    const { name, description, priority, durationSeconds, deadline, status, targetBytes } = req.body;
+    const { name, description, priority, durationSeconds, deadline, status, targetBytes, requiredFrequencyBand, minDataRateMbps } = req.body;
     const updateData: any = {};
     if (name !== undefined) updateData.name = name;
     if (description !== undefined) updateData.description = description;
@@ -82,10 +84,16 @@ missionTasksRouter.patch("/:id", authenticate, authorize(["OPERATOR", "ADMIN"]),
     if (durationSeconds !== undefined) updateData.durationSeconds = durationSeconds;
     if (deadline !== undefined) updateData.deadline = new Date(deadline);
     if (status !== undefined) updateData.status = status; // Only CANCELLED is allowed by schema
+    if (requiredFrequencyBand !== undefined) updateData.requiredFrequencyBand = requiredFrequencyBand;
+    if (minDataRateMbps !== undefined) updateData.minDataRateMbps = minDataRateMbps;
     if (targetBytes !== undefined) {
       updateData.targetBytes = targetBytes;
       const fulfilled = existing[0]?.fulfilledBytes ? Number(existing[0].fulfilledBytes) : 0;
-      updateData.remainingBytes = Math.max(0, targetBytes - fulfilled);
+      if (targetBytes < fulfilled) {
+        res.status(400).json({ error: "Target bytes cannot be below already fulfilled bytes" });
+        return;
+      }
+      updateData.remainingBytes = targetBytes - fulfilled;
     }
     updateData.updatedAt = new Date();
 

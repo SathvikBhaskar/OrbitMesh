@@ -8,13 +8,18 @@ function readLatestCsv(dir: string) {
   return path.join(dir, files[0]!);
 }
 
-const csvPath = readLatestCsv("results");
+const csvPath = process.argv[2] ?? readLatestCsv("results");
 console.log(`Analyzing: ${csvPath}\n`);
 
 const content = fs.readFileSync(csvPath, "utf-8").trim().split("\n");
 const headerLine = content[0]!;
 const headers = headerLine.split(",");
 const rows = content.slice(1).filter(line => line.trim().length > 0);
+const metricColumns = ["deadline_miss_rate", "success_rate", "priority_weighted_success", "p95_wait_ms"];
+for (const column of ["experiment_id", "policy", "workload_fingerprint", ...metricColumns]) {
+  if (!headers.includes(column)) throw new Error(`Missing CSV column: ${column}`);
+}
+if (rows.length === 0) throw new Error("Benchmark CSV contains no data");
 
 console.log(`1. Total rows: ${rows.length}`);
 
@@ -22,12 +27,18 @@ console.log(`1. Total rows: ${rows.length}`);
 const expMap = new Map<string, any[]>();
 for (const line of rows) {
   const cols = line.split(",");
+  if (cols.length !== headers.length) throw new Error("Malformed row: unexpected column count");
   const obj: any = {};
   for (let i = 0; i < headers.length; i++) {
     const val = cols[i]!;
     obj[headers[i]!] = isNaN(Number(val)) ? val : Number(val);
   }
   const expId = obj.experiment_id;
+  if (!expId || !/^[a-f0-9]{64}$/i.test(obj.workload_fingerprint) ||
+      metricColumns.some(column => !Number.isFinite(obj[column]) || obj[column] < 0 ||
+        (column !== "p95_wait_ms" && obj[column] > 1))) {
+    throw new Error(`Malformed metrics or fingerprint for workload ${expId}`);
+  }
   if (!expMap.has(expId)) expMap.set(expId, []);
   expMap.get(expId)!.push(obj);
 }
@@ -58,7 +69,7 @@ let oracleMatches = 0;
 let exactOracleMatches = 0;
 let metaErrors = 0;
 let tieSets = 0;
-let fingerprintFailures = 0;
+
 
 let sumMetaScheduled = 0;
 let sumMetaWeighted = 0;
@@ -75,12 +86,18 @@ const metaDecisions: Record<string, number> = { FCFS: 0, PRIORITY: 0, HYBRID_SLA
 
 for (const [expId, runList] of expMap.entries()) {
   const fingerprints = new Set(runList.map(r => r.workload_fingerprint));
-  if (fingerprints.size !== 1) fingerprintFailures++;
+  if (fingerprints.size !== 1) throw new Error(`Fingerprint mismatch for workload ${expId}`);
 
   const candidates = runList.filter(r => candidatePolicies.includes(r.policy));
   const metaRun = runList.find(r => r.policy === "META");
   
-  if (candidates.length !== 3 || !metaRun) continue;
+  if (runList.length !== 4 || candidates.length !== 3 || !metaRun ||
+      new Set(runList.map(r => r.policy)).size !== 4) {
+    throw new Error(`Expected exactly one FCFS, PRIORITY, HYBRID_SLACK, and META row for workload ${expId}`);
+  }
+  if (!["FCFS", "PRIORITY"].includes(metaRun.meta_selected_policy)) {
+    throw new Error(`Unexpected Meta policy for workload ${expId}`);
+  }
 
   candidates.sort(compareRuns);
   const best = candidates[0];
@@ -116,7 +133,7 @@ for (const [expId, runList] of expMap.entries()) {
 }
 
 const n = expMap.size;
-console.log(`Fingerprint validation: ${fingerprintFailures === 0 ? "PASS" : "FAIL (" + fingerprintFailures + " mismatches)"}`);
+console.log(`Fingerprint validation: PASS across ${n} workloads`);
 
 console.log(`\n| Metric | Final |`);
 console.log(`|---|---:|`);

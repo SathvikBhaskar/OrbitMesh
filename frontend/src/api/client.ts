@@ -1,41 +1,50 @@
-const API_BASE_URL = 'http://localhost:4000/api';
+const API_BASE_URL = '/api';
 
 let accessToken: string | null = null;
+let sessionGeneration = 0;
 
 export const setAccessToken = (token: string | null) => {
+  sessionGeneration++;
   accessToken = token;
 };
 
-const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-  const headers = {
-    ...options.headers,
-    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-  } as Record<string, string>;
-
-  const defaultOptions: RequestInit = {
-    ...options,
-    headers,
-    credentials: 'include' // Important for sending/receiving HttpOnly cookies
-  };
-
-  let response = await fetch(url, defaultOptions);
-
-  if (response.status === 401) {
-    // Attempt to refresh
-    const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include' });
-    if (refreshResponse.ok) {
-      const data = await refreshResponse.json();
-      accessToken = data.accessToken;
-      headers.Authorization = `Bearer ${accessToken}`;
-      response = await fetch(url, { ...defaultOptions, headers });
-    } else {
-      // Refresh failed, clear token
-      accessToken = null;
-      // You could trigger a global logout event here
-    }
+let refreshInFlight: Promise<string | null> | null = null;
+function refreshSession(): Promise<string | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const generation = sessionGeneration;
+      try {
+        const response = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include' });
+        if (sessionGeneration !== generation) return accessToken; // Don't replace a newer sign-in.
+        if (!response.ok) return (accessToken = null);
+        const data = await response.json();
+        if (sessionGeneration !== generation) return accessToken;
+        return (accessToken = typeof data.accessToken === 'string' ? data.accessToken : null);
+      } catch {
+        return null;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
   }
+  return refreshInFlight;
+}
 
-  return response;
+const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
+  const headers = new Headers(options.headers);
+  const tokenAtStart = accessToken;
+  if (tokenAtStart) headers.set('Authorization', `Bearer ${tokenAtStart}`);
+  const request: RequestInit = { ...options, headers, credentials: 'include' };
+  const response = await fetch(url, request);
+  const sessionEndpoint = ['login', 'logout', 'refresh'].some(
+    action => url === `${API_BASE_URL}/auth/${action}`,
+  );
+  if (response.status !== 401 || sessionEndpoint) return response;
+
+  const refreshed = accessToken !== tokenAtStart ? accessToken : await refreshSession();
+  if (!refreshed) return response;
+  headers.set('Authorization', `Bearer ${refreshed}`);
+  return fetch(url, request);
 };
 
 function parseApiError(response: Response, data: any): Error {

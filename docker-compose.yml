@@ -3,15 +3,15 @@ services:
     image: postgres:17
     container_name: orbitmesh-postgres
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-orbitmesh}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-orbitmesh}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-orbitmesh}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-orbitmesh} -d ${POSTGRES_DB:-orbitmesh}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,10 +22,12 @@ services:
       context: ./backend
     container_name: orbitmesh-backend
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       PORT: 3000
       DEMO_MODE: "true"
+      DATA_PROVIDER: demo
+      ORBITAL_SYNC_ENABLED: "false"
       DATABASE_URL: postgresql://${POSTGRES_USER:-orbitmesh}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-orbitmesh}
     depends_on:
       postgres:
@@ -37,7 +39,7 @@ services:
       context: ./frontend
     container_name: orbitmesh-frontend
     ports:
-      - "80:80"
+      - "127.0.0.1:80:80"
     depends_on:
       - backend
     restart: unless-stopped

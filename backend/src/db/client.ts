@@ -10,6 +10,7 @@ if (!databaseUrl) {
 
 export const pool = new Pool({
   connectionString: databaseUrl,
+  connectionTimeoutMillis: 3000,
 });
 
 import { AsyncLocalStorage } from "async_hooks";

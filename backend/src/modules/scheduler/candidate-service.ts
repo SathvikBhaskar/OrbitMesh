@@ -74,7 +74,7 @@ export class CandidateService {
     const durationMs = taskDurationSeconds * 1000;
 
     for (const res of existingReservations) {
-      if (cursor + durationMs <= res.allocatedStart.getTime()) {
+      if (cursor + durationMs <= Math.min(res.allocatedStart.getTime(), windowLos.getTime())) {
         if (cursor + durationMs <= taskDeadline.getTime()) {
           return { status: "SUCCESS", start: new Date(cursor), end: new Date(cursor + durationMs) };
         } else {

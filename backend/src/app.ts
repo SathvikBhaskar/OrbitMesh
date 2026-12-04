@@ -1,4 +1,6 @@
 import express from "express";
+import type { RequestHandler } from "express";
+import { checkDatabaseConnection } from "./db/health";
 import cors from "cors";
 import { satellitesRouter } from "./modules/satellites/router";
 import { groundStationsRouter } from "./modules/ground-stations/router";
@@ -60,29 +62,31 @@ app.use((req, res, next) => {
 });
 
 // 3. Metrics Endpoint
-app.get('/metrics', async (req, res) => {
-  if (env.nodeEnv === "production") {
-    const authHeader = req.headers.authorization;
-    if (authHeader !== `Bearer ${env.jwtSecret}`) {
-      res.status(403).json({ error: "Forbidden" });
-      return;
-    }
-  }
+const protectMetrics: RequestHandler[] = env.nodeEnv === "production"
+  ? [authenticate, authorize(["ADMIN"])] : [];
+app.get('/metrics', ...protectMetrics, async (_req, res) => {
   
   try {
     res.set('Content-Type', metricsRegistry.contentType);
     res.end(await metricsRegistry.metrics());
   } catch (ex) {
-    res.status(500).end(ex);
+    logger.error({ err: ex }, "Metrics collection failed");
+    res.status(500).end();
   }
 });
 
-app.get("/health", (req, res) => {
-  res.json({ status: "ok", service: "orbitmesh-api", database: "CONNECTED" });
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok", service: "orbitmesh-api" });
 });
 
-app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", service: "orbitmesh-api", database: "CONNECTED" });
+app.get("/api/health", async (_req, res) => {
+  try {
+    await checkDatabaseConnection();
+    res.json({ status: "ok", service: "orbitmesh-api", database: "CONNECTED" });
+  } catch (err) {
+    logger.warn({ err }, "Database readiness check failed");
+    res.status(503).json({ status: "unavailable", service: "orbitmesh-api", database: "UNAVAILABLE" });
+  }
 });
 
 app.use("/api/auth", authRouter);
@@ -90,7 +94,6 @@ app.use("/api/auth", authRouter);
 // Role constants
 const VIEWER_PLUS = ["VIEWER", "OPERATOR", "ADMIN"];
 const OPERATOR_PLUS = ["OPERATOR", "ADMIN"];
-const ADMIN_ONLY = ["ADMIN"];
 
 app.use("/api/satellites", authenticate, authorize(VIEWER_PLUS), satellitesRouter);
 app.use("/api/ground-stations", authenticate, authorize(VIEWER_PLUS), groundStationsRouter);

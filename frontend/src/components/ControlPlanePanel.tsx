@@ -610,14 +610,14 @@ export const ControlPlanePanel: React.FC = () => {
                         <td style={{ padding: '0.5rem' }}>
                           <span className="badge" style={{ backgroundColor: 'rgba(255, 255, 255, 0.08)' }}>{evt.eventType}</span>
                         </td>
-                        <td style={{ padding: '0.5rem' }} className="mono" style={{ color: '#60a5fa' }}>{evt.dispatchId}</td>
-                        <td style={{ padding: '0.5rem' }} className="mono" style={{ color: 'var(--text-muted)' }}>
+                        <td className="mono" style={{ padding: '0.5rem', color: '#60a5fa' }}>{evt.dispatchId}</td>
+                        <td className="mono" style={{ padding: '0.5rem', color: 'var(--text-muted)' }}>
                           {format(new Date(evt.sourceTimestamp), 'HH:mm:ss.SSS')}
                         </td>
-                        <td style={{ padding: '0.5rem' }} className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                        <td className="mono" style={{ padding: '0.5rem', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                           {evt.idempotencyKey.slice(0, 16)}...
                         </td>
-                        <td style={{ padding: '0.5rem' }} className="mono" style={{ color: '#4ade80' }}>
+                        <td className="mono" style={{ padding: '0.5rem', color: '#4ade80' }}>
                           {formatBytes(evt.payload?.bytesTransferred || 0)}
                         </td>
                       </tr>

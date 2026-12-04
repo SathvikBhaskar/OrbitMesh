@@ -7,6 +7,14 @@ export default defineConfig({
     react(),
     cesium()
   ],
+  server: {
+    proxy: {
+      '/api': {
+        target: process.env.ORBITMESH_BACKEND_URL || 'http://127.0.0.1:3000',
+        changeOrigin: true,
+      },
+    },
+  },
   worker: {
     format: 'es'
   }

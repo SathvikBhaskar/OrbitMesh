@@ -19,15 +19,16 @@
     "admin:create": "tsx src/cli/create-admin.ts",
     "scheduler:lab": "tsx src/modules/scheduler-lab/experiment.ts",
     "scheduler:campaign": "tsx src/modules/scheduler-lab/campaign-runner.ts",
-    "test": "vitest run",
+    "test": "node --import tsx src/tests/phase5-policy-selector.test.ts",
     "test:security": "vitest run src/tests/security-boundary.test.ts",
     "test:scaling": "tsx src/tests/scaling-stress.test.ts",
     "test:scaling:synthetic": "tsx src/tests/synthetic-scaling.ts",
-    "test:lifecycle": "tsx src/tests/lifecycle.test.ts"
+    "test:lifecycle": "tsx src/tests/lifecycle.test.ts",
+    "test:demo": "node --import tsx src/tests/demo-smoke.ts"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",

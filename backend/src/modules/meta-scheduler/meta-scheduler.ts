@@ -45,22 +45,22 @@ export class MetaScheduler implements SchedulerPolicy {
         selectionReason: record.selectionReason || null,
         selectorVersion: this.selectorVersion,
 
-        taskCount: record.taskCount || null,
-        totalTaskDemandSeconds: record.totalTaskDemandSeconds || null,
-        usableCapacitySeconds: record.usableCapacitySeconds || null,
+        taskCount: record.taskCount ?? null,
+        totalTaskDemandSeconds: record.totalTaskDemandSeconds ?? null,
+        usableCapacitySeconds: record.usableCapacitySeconds ?? null,
 
-        loadPressure: record.loadPressure || null,
-        medianDeadlinePressure: record.medianDeadlinePressure || null,
-        p10DeadlinePressure: record.p10DeadlinePressure || null,
-        tightTaskFraction: record.tightTaskFraction || null,
-        highPriorityFraction: record.highPriorityFraction || null,
+        loadPressure: record.loadPressure ?? null,
+        medianDeadlinePressure: record.medianDeadlinePressure ?? null,
+        p10DeadlinePressure: record.p10DeadlinePressure ?? null,
+        tightTaskFraction: record.tightTaskFraction ?? null,
+        highPriorityFraction: record.highPriorityFraction ?? null,
 
-        meanGapSeconds: record.meanGapSeconds || null,
-        largestGapSeconds: record.largestGapSeconds || null,
-        fragmentationPressure: record.fragmentationPressure || null,
+        meanGapSeconds: record.meanGapSeconds ?? null,
+        largestGapSeconds: record.largestGapSeconds ?? null,
+        fragmentationPressure: record.fragmentationPressure ?? null,
 
-        scheduledCount: record.scheduledCount || null,
-        unscheduledCount: record.unscheduledCount || null,
+        scheduledCount: record.scheduledCount ?? null,
+        unscheduledCount: record.unscheduledCount ?? null,
         executionStatus: record.executionStatus,
         errorMessage: record.errorMessage || null,
       });
@@ -70,9 +70,8 @@ export class MetaScheduler implements SchedulerPolicy {
     }
   }
 
-  async schedulePendingTasks(): Promise<SchedulerResult> {
+  async schedulePendingTasks(referenceTime = new Date()): Promise<SchedulerResult> {
     const startedAt = new Date();
-    const referenceTime = new Date();
 
     const pendingTasks = await db.select()
       .from(missionTasks)
